@@ -93,6 +93,27 @@ describe('SuggestedPolicyView', () => {
     expect(container.querySelector('b')).toBeNull();
   });
 
+  it('says in one line that a rule without Audit events blocks nothing, instead of exclusions, impact and table', () => {
+    view();
+    const wmi = section(WMI);
+    const line = within(wmi).getByText('No Audit events in the last 30 days: nothing to block or exclude.');
+    expect(within(wmi).queryByText('No exclusions.')).toBeNull();
+    expect(within(wmi).queryByText(/will be blocked/)).toBeNull();
+    expect(within(wmi).queryByText(/^Audit events:/)).toBeNull();
+    expect(within(wmi).getByRole('button', { name: 'Leave out of the policy' })).toHaveAttribute('aria-describedby', line.id);
+    fireEvent.click(within(wmi).getByRole('button', { name: 'Leave out of the policy' }));
+    expect(within(section(WMI)).getByText('No Audit events in the last 30 days: nothing to block or exclude.')).toBeInTheDocument();
+    expect(within(section(WMI)).getByText('Left out by you')).toBeInTheDocument();
+  });
+
+  it('does not say a rule blocks nothing when its Audit events were not all read', () => {
+    const events: AuditEvents = { ...auditEvents, rules: auditEvents.rules.map((entry) => (entry.rule === WMI ? { ...entry, events: 12, complete: false } : entry)) };
+    view(events);
+    const wmi = section(WMI);
+    expect(within(wmi).queryByText(/nothing to block or exclude/)).toBeNull();
+    expect(within(wmi).getByText('The Audit events are incomplete')).toBeInTheDocument();
+  });
+
   it('downloads the unadjusted Suggested policy byte for byte as before, without a confirmation', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 18, 10, 15));

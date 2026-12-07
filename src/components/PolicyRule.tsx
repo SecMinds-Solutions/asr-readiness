@@ -188,22 +188,29 @@ export function PolicyRule({ rule, choice, onInPolicy, onExclusion }: { rule: Ad
   const impactId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const suggested = isSuggested(rule);
+  // Without Audit events there is nothing to block or exclude: one line says so, instead of the exclusions, impact and table.
+  // Not when the Audit events were not all read: then the Impact and its warning show.
+  const quiet = rule.complete && rule.rows.length === 0 && rule.suggestedExclusions.length === 0 && choice.exclusions.length === 0;
   return (
     <section className="app-policy-rule" aria-labelledby={headingId}>
-      <h5 id={headingId} ref={heading} tabIndex={-1} className="app-policy-rule-title">
-        {rule.rule.name}
-      </h5>
-      <div className="app-row app-wrap">
-        <VerdictBadge verdict={rule.verdict} />
-        <PolicyBadge rule={rule} choice={choice} />
-        <span className="app-hint">
-          Coverage: {rule.coverage ? devicesText(rule.coverage.auditDevices, rule.coverage.devices) : 'Not available'}
-        </span>
-      </div>
-      {!suggested && <p className="app-text app-hint">{rule.reason}</p>}
-      <Exclusions rule={rule} choice={choice} onExclusion={onExclusion} heading={heading} />
-      <Impact rule={rule} choice={choice} id={impactId} />
-      <div className="app-row">
+      <div className="app-policy-rule-head">
+        <div className="app-policy-rule-summary">
+          <h5 id={headingId} ref={heading} tabIndex={-1} className="app-policy-rule-title">
+            {rule.rule.name}
+          </h5>
+          <div className="app-row app-wrap">
+            <VerdictBadge verdict={rule.verdict} />
+            <PolicyBadge rule={rule} choice={choice} />
+            <span className="app-policy-rule-meta">
+              Coverage: {rule.coverage ? devicesText(rule.coverage.auditDevices, rule.coverage.devices) : 'Not available'}
+            </span>
+            {quiet && (
+              <span id={impactId} className="app-policy-rule-meta">
+                No Audit events in the last {OBSERVATION_WINDOW_DAYS} days: nothing to block or exclude.
+              </span>
+            )}
+          </div>
+        </div>
         <Button variant="secondary" size="sm" aria-describedby={impactId} onClick={() => onInPolicy(!choice.inPolicy)}>
           {suggested
             ? choice.inPolicy
@@ -214,17 +221,22 @@ export function PolicyRule({ rule, choice, onInPolicy, onExclusion }: { rule: Ad
               : 'Add to policy'}
         </Button>
       </div>
-      {rule.rows.length === 0 ? (
-        <p className="app-text app-hint">No Audit events in the last {OBSERVATION_WINDOW_DAYS} days, so there is nothing to exclude.</p>
-      ) : (
-        <Accordion
-          items={[
-            {
-              title: `Audit events: ${plural(rule.rows.length, 'application and path', 'applications and paths')}`,
-              content: <AuditEventRows rule={rule} choice={choice} onExclusion={onExclusion} />,
-            },
-          ]}
-        />
+      {!suggested && <p className="app-text app-hint">{rule.reason}</p>}
+      {!quiet && (
+        <>
+          <Exclusions rule={rule} choice={choice} onExclusion={onExclusion} heading={heading} />
+          <Impact rule={rule} choice={choice} id={impactId} />
+          {rule.rows.length > 0 && (
+            <Accordion
+              items={[
+                {
+                  title: `Audit events: ${plural(rule.rows.length, 'application and path', 'applications and paths')}`,
+                  content: <AuditEventRows rule={rule} choice={choice} onExclusion={onExclusion} />,
+                },
+              ]}
+            />
+          )}
+        </>
       )}
     </section>
   );
