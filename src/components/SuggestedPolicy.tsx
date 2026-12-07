@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { SecMinds } from '../design-system';
 import { suggestedPolicy, type SuggestedPolicy, type SuggestedRule } from '../analysis/suggestedPolicy';
 import type { RuleAssessment } from '../analysis/verdicts';
 import { errorMessage } from '../errorMessage';
 import { devicesText } from './devicesText';
+import { copyInBrowser, type CopyText } from './copyText';
 import { saveInBrowser, type SaveFile } from './saveFile';
 import { VerdictBadge } from './Verdicts';
 
@@ -31,13 +32,52 @@ function Exclusions({ rule }: { rule: SuggestedRule }) {
   );
 }
 
+type Copied = { status: 'idle' } | { status: 'copied' } | { status: 'failed'; message: string };
+
+/** One rule's Suggested exclusions with a button that copies them, one per line. */
+function CopyExclusions({ rule, copyText }: { rule: SuggestedRule; copyText: CopyText }) {
+  const [copied, setCopied] = useState<Copied>({ status: 'idle' });
+  const name = rule.rule.name;
+  const copy = () => {
+    // Back to idle first, so a second copy is announced again.
+    setCopied({ status: 'idle' });
+    copyText(rule.exclusions.join('\n')).then(
+      () => setCopied({ status: 'copied' }),
+      (error: unknown) => setCopied({ status: 'failed', message: errorMessage(error) }),
+    );
+  };
+  return (
+    <li>
+      <p className="app-text">
+        <strong>{name}</strong>
+      </p>
+      <Exclusions rule={rule} />
+      <div className="app-row">
+        <Button variant="secondary" size="sm" icon="copy" onClick={copy} aria-label={`Copy the Suggested exclusions for ${name}`}>
+          Copy
+        </Button>
+        <p className="body-sm app-copy-status" role="status">
+          {copied.status === 'copied' && `Copied the Suggested exclusions for ${name}.`}
+        </p>
+      </div>
+      {copied.status === 'failed' && (
+        <Alert tone="danger">
+          Could not copy the Suggested exclusions for {name}. {copied.message} Select them in the list and copy them yourself.
+        </Alert>
+      )}
+    </li>
+  );
+}
+
 /** The rules a Suggested policy sets to Block with their Suggested exclusions, the download, and how to deploy it. */
 export function SuggestedPolicyView({
   assessments,
   saveFile = saveInBrowser,
+  copyText = copyInBrowser,
 }: {
   assessments: RuleAssessment[];
   saveFile?: SaveFile;
+  copyText?: CopyText;
 }) {
   const built = useMemo(() => build(assessments), [assessments]);
 
@@ -59,6 +99,7 @@ export function SuggestedPolicyView({
   }
 
   const { rules, policy, fileName } = built.value;
+  const withExclusions = rules.filter((rule) => rule.exclusions.length > 0);
   return (
     <Card title="Rules the Suggested policy sets to Block mode">
       <p className="app-text">
@@ -87,6 +128,16 @@ export function SuggestedPolicyView({
         ]}
         rows={rules}
       />
+      {withExclusions.length > 0 && (
+        <Alert tone="warning" title="Check the per-rule exclusions after import">
+          A rule in the imported policy may arrive without its per-rule exclusions: set to Block, with its ASR Only Per Rule
+          Exclusions list empty. Do not assign the policy while a rule misses its Suggested exclusions, because the rule would then
+          block the files they let through. Microsoft supports per-rule exclusions only in endpoint security policies. If you
+          cannot add them to the imported policy, remove that rule from it and set the rule to Block in an endpoint security policy
+          instead (Endpoint security, then Attack surface reduction, profile Attack Surface Reduction Rules), with its Suggested
+          exclusions from the list below, each as its own entry.
+        </Alert>
+      )}
       <div className="app-row">
         <Button icon="download" onClick={() => saveFile(fileName, `${JSON.stringify(policy, null, 2)}\n`)}>
           Download Suggested policy
@@ -98,12 +149,26 @@ export function SuggestedPolicyView({
           In the Microsoft Intune admin center, go to Devices, then Configuration, and choose Create, then Import policy. Select
           the downloaded file and give the policy a name.
         </li>
-        <li>Open the imported policy and check its rules and exclusions before you assign it.</li>
+        <li>
+          Open the imported policy and check its rules before you assign it.
+          {withExclusions.length > 0 &&
+            ' Check that every rule with Suggested exclusions has them as per-rule exclusions. If one does not, follow the warning above before you assign the policy.'}
+        </li>
         <li>
           Assign it to a pilot group of devices first. Watch what the rules block on those devices in Microsoft Defender for a
           while, then widen the assignment step by step.
         </li>
       </ol>
+      {withExclusions.length > 0 && (
+        <>
+          <h4 className="h4">Suggested exclusions to copy</h4>
+          <ul className="app-list app-copy-list">
+            {withExclusions.map((rule) => (
+              <CopyExclusions key={rule.rule.guid} rule={rule} copyText={copyText} />
+            ))}
+          </ul>
+        </>
+      )}
       <Alert tone="warning" title="Avoid a Conflict with your current policies">
         <p className="app-text">
           Your current Intune policies set these rules to Audit mode. On a device that gets both those policies and the Suggested

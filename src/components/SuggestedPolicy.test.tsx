@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ASR_RULES } from '../analysis/asrRules';
 import type { RuleAssessment } from '../analysis/verdicts';
 import { SuggestedPolicyView } from './SuggestedPolicy';
@@ -44,6 +44,48 @@ describe('SuggestedPolicyView', () => {
     expect(screen.getByText(/Import policy/)).toBeInTheDocument();
     expect(screen.getByText(/pilot group of devices first/)).toBeInTheDocument();
     expect(screen.getByText(/Intune sees a Conflict and applies neither Rule mode/)).toBeInTheDocument();
+  });
+
+  it('warns before the download to check the per-rule exclusions after import, and where to add missing ones', () => {
+    render(<SuggestedPolicyView assessments={assessments} saveFile={vi.fn()} copyText={vi.fn()} />);
+    const alert = screen.getAllByRole('alert').find((a) => within(a).queryByText('Check the per-rule exclusions after import'));
+    expect(alert).toHaveTextContent(/may arrive without its per-rule exclusions/);
+    expect(alert).toHaveTextContent(/Do not assign the policy/);
+    expect(alert).toHaveTextContent(/set the rule to Block in an endpoint security policy/);
+    const download = screen.getByRole('button', { name: /Download Suggested policy/ });
+    expect(alert?.compareDocumentPosition(download)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByText(/Check that every rule with Suggested exclusions has them as per-rule exclusions/)).toBeInTheDocument();
+  });
+
+  it('copies the Suggested exclusions of one rule, one per line, and says so', async () => {
+    const copyText = vi.fn().mockResolvedValue(undefined);
+    const twoPaths: RuleAssessment[] = [
+      { kind: 'verdict', rule: lsass, verdict: 'Ready with exclusions', reason: 'r', paths: ['C:\\Program Files\\A\\a.exe', 'C:\\Program Files\\B\\b.exe'], coverage },
+      { kind: 'verdict', rule: wmi, verdict: 'Ready to block', reason: 'r', paths: [], coverage },
+    ];
+    render(<SuggestedPolicyView assessments={twoPaths} saveFile={vi.fn()} copyText={copyText} />);
+    expect(screen.queryByRole('button', { name: `Copy the Suggested exclusions for ${wmi.name}` })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: `Copy the Suggested exclusions for ${lsass.name}` }));
+    expect(copyText).toHaveBeenCalledWith('C:\\Program Files\\A\\a.exe\nC:\\Program Files\\B\\b.exe');
+    expect(await screen.findByText(`Copied the Suggested exclusions for ${lsass.name}.`)).toBeInTheDocument();
+  });
+
+  it('says when the Suggested exclusions could not be copied', async () => {
+    const copyText = vi.fn().mockRejectedValue(new Error('Clipboard access was denied.'));
+    render(<SuggestedPolicyView assessments={assessments} saveFile={vi.fn()} copyText={copyText} />);
+    fireEvent.click(screen.getByRole('button', { name: `Copy the Suggested exclusions for ${lsass.name}` }));
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').find((a) => within(a).queryByText(/Could not copy/))).toHaveTextContent(
+        `Could not copy the Suggested exclusions for ${lsass.name}. Clipboard access was denied. Select them in the list and copy them yourself.`,
+      ),
+    );
+  });
+
+  it('gives no exclusions warning or copy buttons when no rule has Suggested exclusions', () => {
+    render(<SuggestedPolicyView assessments={[assessments[2] as RuleAssessment]} saveFile={vi.fn()} copyText={vi.fn()} />);
+    expect(screen.queryByText('Check the per-rule exclusions after import')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Copy/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Download Suggested policy/ })).toBeInTheDocument();
   });
 
   it('says there is no Suggested policy yet when no rule is ready', () => {

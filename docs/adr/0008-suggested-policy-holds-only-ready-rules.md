@@ -11,5 +11,6 @@ The Suggested policy is an Intune settings catalog policy that the User download
 
 - A device that gets both the Suggested policy and a policy that sets the same rule to Audit mode has a Conflict, and Intune applies neither Rule mode. The page says so, and tells the User to remove those rules from their Audit policies or exclude the pilot group from them, and that excluding the group also removes the other rules in those policies from the pilot devices.
 - The page advises assigning the policy to a pilot group of devices first.
+- A rule in the imported policy may arrive without its per-rule exclusions, because Microsoft supports per-rule exclusions only in Group Policy and Intune endpoint security policies. Until that is resolved, the page warns, before the download, not to assign the policy while a rule misses its Suggested exclusions, tells the User to set such a rule to Block in an endpoint security policy instead, and lists the Suggested exclusions per rule with a copy button.
 - The policy is built from the Verdicts alone. It checks again that a Ready with exclusions rule has Suggested exclusions and that none is in a User-writable location, and offers no policy when either check fails.
 - The JSON follows the shape Intune exports a settings catalog policy in. If Microsoft changes that import format, the download has to follow.
