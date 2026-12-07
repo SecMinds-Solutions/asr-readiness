@@ -167,6 +167,11 @@ describe('suggestedPolicy', () => {
     expect(() => suggestedPolicy(unsafe, created)).toThrow(/User-writable/);
   });
 
+  it('refuses a Suggested exclusion that Intune does not take', () => {
+    const invalid = [verdict(ADOBE, 'Ready with exclusions', ['C:\\Program Files\\Con|toso\\viewer.exe'])];
+    expect(() => suggestedPolicy(invalid, created)).toThrow(/Intune does not take.*contains \|/);
+  });
+
   it('refuses a Ready with exclusions rule without Suggested exclusions', () => {
     expect(() => suggestedPolicy([verdict(ADOBE, 'Ready with exclusions')], created)).toThrow(/no Suggested exclusions/);
   });

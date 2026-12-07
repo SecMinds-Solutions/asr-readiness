@@ -1,5 +1,6 @@
 // Verdicts (CONTEXT.md): the outcome of an Analysis for each ASR rule. Pure: no network, storage or React.
 import { ASR_RULES, type AsrRule } from './asrRules';
+import { intuneExclusionProblem } from './intuneExclusion';
 import type { AuditEventGroup, AuditEvents, RuleAuditEvents } from './auditEvents';
 import { auditPeriodsFailed, type AuditPeriod, type AuditPeriodsResult } from './auditPeriods';
 import type { RuleModes, RuleState } from './intuneRuleModes';
@@ -129,6 +130,12 @@ function judgeEvents(rule: AsrRule, events: RuleAuditEvents, period: AuditPeriod
       return { verdict: 'Not ready', reason: `Audit events come from a User-writable location (${location}), which is never excluded: ${path}` };
     }
   }
+  for (const path of found) {
+    const problem = intuneExclusionProblem(path);
+    if (problem) {
+      return { verdict: 'Not ready', reason: `Audit events come from a path Intune does not take as an exclusion (${problem}): ${path}` };
+    }
+  }
   const application = rule.excludes === 'target' ? unsafeApplication(events) : null;
   if (application) return { verdict: 'Not ready', reason: application };
   if (found.length > MAX_SUGGESTED_EXCLUSIONS) {
@@ -139,7 +146,7 @@ function judgeEvents(rule: AsrRule, events: RuleAuditEvents, period: AuditPeriod
   }
   return {
     verdict: 'Ready with exclusions',
-    reason: `${auditFor}. All ${events.events} Audit events in the last ${OBSERVATION_WINDOW_DAYS} days come from ${paths(found.length)}, none User-writable.`,
+    reason: `${auditFor}. All ${events.events} Audit events in the last ${OBSERVATION_WINDOW_DAYS} days come from ${paths(found.length)}, none User-writable and each one Intune takes as an exclusion.`,
     paths: found,
   };
 }

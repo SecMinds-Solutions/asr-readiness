@@ -304,7 +304,8 @@ export function Landing({ adminConsentUrl }: { adminConsentUrl: string | null })
                   From the last {OBSERVATION_WINDOW_DAYS} days of audit events of rules that Intune sets to Audit mode and that
                   have been in Audit mode for at least {MINIMUM_AUDIT_PERIOD_DAYS} days. A rule without audit events is Ready to
                   block; a rule whose audit events come from at most {MAX_SUGGESTED_EXCLUSIONS} paths, none in a User-writable
-                  location and none from an application that runs from one, is Ready with exclusions. How long a rule has been
+                  location, none that Intune does not take as an exclusion and none from an application that runs from one, is
+                  Ready with exclusions. How long a rule has been
                   in Audit mode is taken from Intune: any change to the policies that set it, or to their assignments, starts
                   the count again.
                 </p>

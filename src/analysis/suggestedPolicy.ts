@@ -4,6 +4,7 @@
 // it (ADR-0008). Pure: no network, storage or React.
 import { ASR_RULES, INTUNE_ASR_SETTING, intuneExclusionsSetting, type AsrRule } from './asrRules';
 import { localDate } from '../localDate';
+import { intuneExclusionProblem } from './intuneExclusion';
 import { userWritableLocation } from './userWritable';
 import type { RuleAssessment, VerdictCoverage } from './verdicts';
 
@@ -39,11 +40,13 @@ function readyRule(assessment: RuleAssessment): SuggestedRule | null {
   const { rule, verdict, paths, coverage } = assessment;
   if (verdict === 'Ready to block') return { rule, verdict, exclusions: [], coverage };
   if (verdict !== 'Ready with exclusions') return null;
-  // The Verdicts already guarantee both; the policy is advice to block, so it checks again rather than trusts.
+  // The Verdicts already guarantee all three; the policy is advice to block, so it checks again rather than trusts.
   if (paths.length === 0) throw new Error(`${rule.name} is Ready with exclusions but has no Suggested exclusions.`);
   for (const path of paths) {
     const location = userWritableLocation(path);
     if (location) throw new Error(`${rule.name} has a Suggested exclusion in a User-writable location (${location}): ${path}`);
+    const problem = intuneExclusionProblem(path);
+    if (problem) throw new Error(`${rule.name} has a Suggested exclusion Intune does not take (${problem}): ${path}`);
   }
   return { rule, verdict, exclusions: paths, coverage };
 }
@@ -79,7 +82,8 @@ const blockSetting = ({ rule, exclusions }: SuggestedRule) => ({
 /**
  * The Suggested policy for an Analysis: the Ready to block and Ready with exclusions rules set to
  * Block, in catalogue order, with their Suggested exclusions. Null when no rule is ready. Throws when
- * a Ready with exclusions rule has no Suggested exclusions or one in a User-writable location.
+ * a Ready with exclusions rule has no Suggested exclusions, or one in a User-writable location or
+ * that Intune does not take.
  */
 export function suggestedPolicy(assessments: readonly RuleAssessment[], created: Date): SuggestedPolicy | null {
   const ready = new Map<string, SuggestedRule>();

@@ -43,10 +43,10 @@ _Avoid_: score, status, rating
 The Verdict for a rule that Intune sets to Audit mode (on all groups, or on some when Rule modes differ by group), whose Audit period reaches the Minimum audit period, and that has no audit events in the Observation window.
 
 **Ready with exclusions**:
-The Verdict for a rule whose audit events all come from at most 5 paths, none in a User-writable location and none triggered by an application in one or in an unknown folder, which become its Suggested exclusions. The path is the file the rule blocks: for most rules the file it acts on, for the LSASS credential theft rule the process that accesses LSASS.
+The Verdict for a rule whose audit events all come from at most 5 paths, none in a User-writable location, none that Intune does not take as an exclusion and none triggered by an application in a User-writable location or in an unknown folder, which become its Suggested exclusions. The path is the file the rule blocks: for most rules the file it acts on, for the LSASS credential theft rule the process that accesses LSASS.
 
 **Not ready**:
-The Verdict for a rule whose audit events are too many, too spread out, or come from a User-writable location or from an application that runs from one, so they cannot be excluded safely.
+The Verdict for a rule whose audit events are too many, too spread out, or come from a User-writable location or from an application that runs from one, so they cannot be excluded safely, or come from a path Intune does not take as an exclusion.
 _Avoid_: too noisy, failed
 
 **No evidence**:
@@ -70,7 +70,7 @@ _Avoid_: audit duration, audit age
 A path where ordinary users can create files, such as Downloads, the temp folder, AppData or removable drives. Never a Suggested exclusion. To err on the safe side, every path counts as User-writable unless it is in Program Files or in Windows outside its known user-writable folders. A folder under Program Files whose permissions an installer loosened cannot be detected.
 
 **Suggested exclusion**:
-An Exclusion the Analysis proposes for one rule so it can move to Block mode.
+An Exclusion the Analysis proposes for one rule so it can move to Block mode. Intune takes an exclusion only when it has no `|`, `=` or `>` and is at most 1024 characters long, so a path that is not is never a Suggested exclusion.
 
 **Suggested policy**:
 An Intune ASR policy the Analysis produces for the Tenant's admin to import, assign and deploy themselves. It sets Ready to block and Ready with exclusions rules to Block, with their Suggested exclusions as per-rule exclusions, and leaves every other rule out, so the Tenant's own policies keep setting it. A device that gets it and a policy that sets one of its rules to Audit mode has a Conflict.

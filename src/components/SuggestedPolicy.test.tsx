@@ -8,7 +8,7 @@ const coverage = { auditDevices: 40, devices: 50 };
 
 const assessments: RuleAssessment[] = [
   { kind: 'verdict', rule: drivers, verdict: 'Not ready', reason: 'r', paths: [], coverage },
-  { kind: 'verdict', rule: lsass, verdict: 'Ready with exclusions', reason: 'r', paths: ['C:\\Program Files\\<b>Contoso</b>\\agent.exe'], coverage },
+  { kind: 'verdict', rule: lsass, verdict: 'Ready with exclusions', reason: 'r', paths: ['C:\\Program Files\\<b Contoso\\agent.exe'], coverage },
   { kind: 'verdict', rule: wmi, verdict: 'Ready to block', reason: 'r', paths: [], coverage },
 ];
 
@@ -17,11 +17,13 @@ const rowOf = (name: string) => screen.getByRole('cell', { name }).closest('tr')
 describe('SuggestedPolicyView', () => {
   it('lists the rules it sets to Block with their Suggested exclusions as text, and not the rules that are not ready', () => {
     const { container } = render(<SuggestedPolicyView assessments={assessments} saveFile={vi.fn()} />);
-    expect(within(rowOf(lsass.name)).getByText('C:\\Program Files\\<b>Contoso</b>\\agent.exe')).toBeInTheDocument();
+    expect(within(rowOf(lsass.name)).getByText('C:\\Program Files\\<b Contoso\\agent.exe')).toBeInTheDocument();
     expect(within(rowOf(wmi.name)).getByText('None')).toBeInTheDocument();
     expect(within(rowOf(wmi.name)).getByText('Ready to block')).toBeInTheDocument();
     expect(within(rowOf(wmi.name)).getByText('40 of 50 devices')).toBeInTheDocument();
     expect(screen.queryByRole('cell', { name: drivers.name })).toBeNull();
+    // The table and the copy list both show the path; neither renders it as markup.
+    expect(screen.getAllByText('C:\\Program Files\\<b Contoso\\agent.exe')).toHaveLength(2);
     expect(container.querySelector('b')).toBeNull();
   });
 
@@ -91,6 +93,16 @@ describe('SuggestedPolicyView', () => {
   it('says there is no Suggested policy yet when no rule is ready', () => {
     render(<SuggestedPolicyView assessments={[assessments[0] as RuleAssessment]} saveFile={vi.fn()} />);
     expect(screen.getByText('No Suggested policy yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Download/ })).toBeNull();
+  });
+
+  it('offers no download when a Suggested exclusion is one Intune does not take, and shows its path as text', () => {
+    const invalid: RuleAssessment[] = [
+      { kind: 'verdict', rule: lsass, verdict: 'Ready with exclusions', reason: 'r', paths: ['C:\\Program Files\\<b>Contoso</b>\\agent.exe'], coverage },
+    ];
+    const { container } = render(<SuggestedPolicyView assessments={invalid} saveFile={vi.fn()} copyText={vi.fn()} />);
+    expect(screen.getByText(/could not be made.*Intune does not take.*<b>Contoso<\/b>/)).toBeInTheDocument();
+    expect(container.querySelector('b')).toBeNull();
     expect(screen.queryByRole('button', { name: /Download/ })).toBeNull();
   });
 

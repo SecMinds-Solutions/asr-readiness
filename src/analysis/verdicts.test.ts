@@ -1,4 +1,6 @@
 import { auditEventsFromRows } from './auditEvents';
+import { programFilesPathOfLength } from './fixtures/paths';
+import { INTUNE_EXCLUSION_MAX_LENGTH } from './intuneExclusion';
 import { asrSettings, choice, toGroup } from './fixtures/intunePolicies';
 import { groupsResult, totalsResult } from './fixtures/huntingResults';
 import { ruleModesFromPolicies, type IntunePolicy } from './intuneRuleModes';
@@ -158,7 +160,7 @@ describe('verdictsFor', () => {
   });
 
   describe('Ready with exclusions', () => {
-    it.each([1, 4, 5])('when all Audit events come from %i paths, none User-writable', (count) => {
+    it.each([1, 4, 5])('when all Audit events come from %i paths, none User-writable and each one Intune takes as an exclusion', (count) => {
       const groups = Array.from({ length: count }, (_, n) => ({ path: safe(n), events: 3 }));
       const found = assessmentOf(input({ groups }));
       expect(found).toMatchObject({ verdict: 'Ready with exclusions', paths: groups.map((group) => group.path) });
@@ -237,6 +239,29 @@ describe('verdictsFor', () => {
         verdict: 'Not ready',
         reason: 'Audit events have no path, so they cannot be excluded.',
       });
+    });
+
+    it.each(['|', '=', '>'])('when an Audit event comes from a path with %s, which Intune does not take as an exclusion', (character) => {
+      const path = `C:\\Program Files\\Con${character}toso\\app.exe`;
+      const found = assessmentOf(input({ groups: [{ path: safe(1), events: 3 }, { path, events: 1 }] }));
+      expect(found).toMatchObject({
+        verdict: 'Not ready',
+        reason: `Audit events come from a path Intune does not take as an exclusion (it contains ${character}): ${path}`,
+        paths: [],
+      });
+    });
+
+    it('when an Audit event comes from a path one character longer than Intune takes as an exclusion', () => {
+      const path = programFilesPathOfLength(INTUNE_EXCLUSION_MAX_LENGTH + 1);
+      expect(assessmentOf(input({ groups: [{ path, events: 1 }] }))).toMatchObject({
+        verdict: 'Not ready',
+        reason: `Audit events come from a path Intune does not take as an exclusion (it is 1025 characters long, more than 1024): ${path}`,
+      });
+    });
+
+    it('still allows a path of exactly as many characters as Intune takes as an exclusion', () => {
+      const path = programFilesPathOfLength(INTUNE_EXCLUSION_MAX_LENGTH);
+      expect(assessmentOf(input({ groups: [{ path, events: 1 }] }))).toMatchObject({ verdict: 'Ready with exclusions', paths: [path] });
     });
 
     it('when not every application and path was returned', () => {
