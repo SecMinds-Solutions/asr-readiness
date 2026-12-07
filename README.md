@@ -17,7 +17,10 @@ ready-made Intune policy that you review and deploy yourself.
 - **Suggested exclusions:** per rule, never in a location where ordinary users can write files,
   and only paths Intune takes as an exclusion.
 - **Suggested policy:** an Intune settings catalog ASR policy as a JSON file to import,
-  which sets only the rules that are ready to Block. The tool never changes anything in your tenant.
+  which sets only the rules that are ready to Block. You can adjust it before downloading: leave
+  a rule out, add a Not ready rule, or choose exclusions from its audit events, never in a
+  User-writable location ([ADR-0011](docs/adr/0011-the-user-can-adjust-the-suggested-policy.md)).
+  The tool never changes anything in your tenant.
 
 ## Trust
 
@@ -26,7 +29,9 @@ ready-made Intune policy that you review and deploy yourself.
   app, at `app.asrcompass.cloud`, signs you in
   ([ADR-0010](docs/adr/0010-website-without-sign-in-or-tracking.md)).
 - **Your security data never leaves your browser.** The analysis runs in the browser with
-  your own delegated token; nothing about it is sent to or stored by SecMinds.
+  your own delegated token; nothing about it is sent to or stored by SecMinds. Your choices
+  when you adjust the Suggested policy stay in the browser tab's memory too, and are gone when
+  you reload it.
 - **Read-only, delegated permissions only:** `ThreatHunting.Read.All`,
   `DeviceManagementConfiguration.Read.All` and `DeviceManagementApps.Read.All`, used only while
   you are signed in and limited to what your own roles allow. The last one is used only to read

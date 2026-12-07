@@ -72,9 +72,17 @@ A path where ordinary users can create files, such as Downloads, the temp folder
 **Suggested exclusion**:
 An Exclusion the Analysis proposes for one rule so it can move to Block mode. Intune takes an exclusion only when it has no `|`, `=` or `>` and is at most 1024 characters long, so a path that is not is never a Suggested exclusion.
 
+**Chosen exclusion**:
+A path from a rule's Audit events that the User ticks as an exclusion of that rule, beyond the Suggested exclusions. Never a path in a User-writable location, an empty path or a path Intune does not take as an exclusion.
+_Avoid_: custom exclusion, manual exclusion
+
 **Suggested policy**:
 An Intune ASR policy the Analysis produces for the Tenant's admin to import, assign and deploy themselves. It sets Ready to block and Ready with exclusions rules to Block, with their Suggested exclusions as per-rule exclusions, and leaves every other rule out, so the Tenant's own policies keep setting it. A device that gets it and a policy that sets one of its rules to Audit mode has a Conflict.
 _Avoid_: generated policy, deployment
+
+**Adjusted policy**:
+A Suggested policy the User changed before downloading it: a ready rule left out, a Suggested exclusion unticked, a Not ready rule added, or a Chosen exclusion ticked. Its name and description say it was adjusted and list every difference. The Verdicts do not change, and the choices are never stored.
+_Avoid_: custom policy, modified policy
 
 ### People and tenants
 

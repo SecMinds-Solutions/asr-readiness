@@ -924,8 +924,8 @@ describe('App: Verdicts', () => {
     goTo('/app/policy');
     renderApp(<App signIn={signIn} adminConsentResult={null} />);
     expect(await screen.findByRole('heading', { name: 'Rules the Suggested policy sets to Block mode' })).toBeInTheDocument();
-    const policy = screen.getByRole('table', { name: /Suggested policy sets to Block mode/ });
-    expect(within(policy).getByRole('cell', { name: 'Block Adobe Reader from creating child processes' })).toBeInTheDocument();
+    const inPolicy = screen.getByRole('region', { name: 'Block Adobe Reader from creating child processes' });
+    expect(screen.getByRole('heading', { name: 'In the Suggested policy' }).compareDocumentPosition(inPolicy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('button', { name: /Download Suggested policy/ })).toBeInTheDocument();
   });
 

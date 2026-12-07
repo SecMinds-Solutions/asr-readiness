@@ -380,7 +380,12 @@ function SuggestedPolicySection({ analysis }: { analysis: Analysis }) {
     case 'failed':
       return <VerdictsFailedAlert message={verdicts.message} onRetry={verdicts.retry} />;
     case 'ready':
-      return <SuggestedPolicyView assessments={verdicts.assessments} />;
+      // Verdicts are ready only once the Audit events are read.
+      return analysis.events.state.status === 'loaded' ? (
+        <SuggestedPolicyView assessments={verdicts.assessments} auditEvents={analysis.events.state.value} />
+      ) : (
+        <LoadingVerdicts />
+      );
   }
 }
 

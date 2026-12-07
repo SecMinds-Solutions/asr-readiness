@@ -58,7 +58,7 @@ const stringValue = (value: string) => ({
 });
 
 /** One rule's setting: its Rule mode set to Block, and its exclusions under it when it has any. */
-const blockSetting = ({ rule, exclusions }: SuggestedRule) => ({
+const blockSetting = ({ rule, exclusions }: BlockedRule) => ({
   '@odata.type': '#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance',
   settingDefinitionId: rule.intuneSetting,
   settingInstanceTemplateReference: null,
@@ -79,6 +79,38 @@ const blockSetting = ({ rule, exclusions }: SuggestedRule) => ({
   },
 });
 
+/** A rule a policy sets to Block, with its exclusions. */
+export interface BlockedRule {
+  rule: AsrRule;
+  exclusions: readonly string[];
+}
+
+/** The settings catalog policy that sets the given rules to Block, in the given order, with their exclusions. */
+export function blockPolicy(rules: readonly BlockedRule[], name: string, description: string): SettingsCatalogPolicy {
+  return {
+    name,
+    description,
+    platforms: 'windows10',
+    technologies: 'mdm',
+    roleScopeTagIds: ['0'],
+    templateReference: { templateId: '', templateFamily: 'none', templateDisplayName: null, templateDisplayVersion: null },
+    settings: [
+      {
+        '@odata.type': '#microsoft.graph.deviceManagementConfigurationSetting',
+        settingInstance: {
+          '@odata.type': '#microsoft.graph.deviceManagementConfigurationGroupSettingCollectionInstance',
+          settingDefinitionId: INTUNE_ASR_SETTING,
+          settingInstanceTemplateReference: null,
+          groupSettingCollectionValue: [{ settingValueTemplateReference: null, children: rules.map(blockSetting) }],
+        },
+      },
+    ],
+  };
+}
+
+/** The name to save a policy made on the given date under; the same for a Suggested and an Adjusted policy. */
+export const policyFileName = (date: string) => `asr-compass-suggested-policy-${date}.json`;
+
 /**
  * The Suggested policy for an Analysis: the Ready to block and Ready with exclusions rules set to
  * Block, in catalogue order, with their Suggested exclusions. Null when no rule is ready. Throws when
@@ -97,25 +129,11 @@ export function suggestedPolicy(assessments: readonly RuleAssessment[], created:
   const date = localDate(created);
   return {
     rules,
-    fileName: `asr-compass-suggested-policy-${date}.json`,
-    policy: {
-      name: `ASR Compass suggested policy ${date}`,
-      description: `Suggested by ASR Compass on ${date}. Sets the ASR rules that were Ready to block or Ready with exclusions to Block, with their Suggested exclusions. Rules that were not ready are not in this policy.`,
-      platforms: 'windows10',
-      technologies: 'mdm',
-      roleScopeTagIds: ['0'],
-      templateReference: { templateId: '', templateFamily: 'none', templateDisplayName: null, templateDisplayVersion: null },
-      settings: [
-        {
-          '@odata.type': '#microsoft.graph.deviceManagementConfigurationSetting',
-          settingInstance: {
-            '@odata.type': '#microsoft.graph.deviceManagementConfigurationGroupSettingCollectionInstance',
-            settingDefinitionId: INTUNE_ASR_SETTING,
-            settingInstanceTemplateReference: null,
-            groupSettingCollectionValue: [{ settingValueTemplateReference: null, children: rules.map(blockSetting) }],
-          },
-        },
-      ],
-    },
+    fileName: policyFileName(date),
+    policy: blockPolicy(
+      rules,
+      `ASR Compass suggested policy ${date}`,
+      `Suggested by ASR Compass on ${date}. Sets the ASR rules that were Ready to block or Ready with exclusions to Block, with their Suggested exclusions. Rules that were not ready are not in this policy.`,
+    ),
   };
 }

@@ -73,8 +73,8 @@ function intuneAuditMode(state: RuleState): IntuneAuditMode {
   }
 }
 
-/** The file an exclusion would name for one group of Audit events (see AsrRule.excludes). */
-function exclusionPath(rule: AsrRule, group: AuditEventGroup): string {
+/** The file an exclusion would name for one group of Audit events (see AsrRule.excludes); empty when it has none. */
+export function exclusionPath(rule: AsrRule, group: AuditEventGroup): string {
   if (rule.excludes === 'target') return group.path;
   const folder = group.applicationFolder.replace(/\\+$/, '');
   if (!folder || !group.application) return '';
@@ -82,34 +82,39 @@ function exclusionPath(rule: AsrRule, group: AuditEventGroup): string {
   return folder.toLowerCase().endsWith(`\\${group.application.toLowerCase()}`) ? folder : `${folder}\\${group.application}`;
 }
 
+/** Two paths name the same file when their keys are equal: compared without case or slash direction. */
+export const pathKey = (path: string) => path.replace(/\//g, '\\').toLowerCase();
+
 /** Distinct paths, compared without case or slash direction, in the order of the largest groups first. */
 function distinctPaths(rule: AsrRule, events: RuleAuditEvents): string[] {
   const seen = new Map<string, string>();
   for (const group of events.groups) {
     const path = exclusionPath(rule, group);
-    const key = path.replace(/\//g, '\\').toLowerCase();
+    const key = pathKey(path);
     if (!seen.has(key)) seen.set(key, path);
   }
   return [...seen.values()];
 }
 
 /**
- * For a rule that excludes the file it acts on: why an application that triggered its Audit events
- * makes excluding that file unsafe, or null. Excluding the file would let an application from a
- * User-writable location through, and an application whose folder is unknown may be in one.
+ * Why the application that triggered a group of Audit events makes excluding the file it acted on
+ * unsafe, or null. Excluding the file would let an application from a User-writable location
+ * through, and an application whose folder is unknown may be in one.
  */
-function unsafeApplication(events: RuleAuditEvents): string | null {
-  for (const group of events.groups) {
-    if (!group.applicationFolder) {
-      return `Audit events are triggered by ${group.application || 'an application'} whose folder advanced hunting does not record, so it may run from a User-writable location.`;
-    }
-    const location = userWritableLocation(group.applicationFolder);
-    if (location) {
-      return `Audit events are triggered by an application in a User-writable location (${location}), where ordinary users can replace it: ${group.applicationFolder}`;
-    }
+export function unsafeApplication(group: AuditEventGroup): string | null {
+  if (!group.applicationFolder) {
+    return `Audit events are triggered by ${group.application || 'an application'} whose folder advanced hunting does not record, so it may run from a User-writable location.`;
+  }
+  const location = userWritableLocation(group.applicationFolder);
+  if (location) {
+    return `Audit events are triggered by an application in a User-writable location (${location}), where ordinary users can replace it: ${group.applicationFolder}`;
   }
   return null;
 }
+
+/** For a rule that excludes the file it acts on: the first application that makes excluding that file unsafe, or null. */
+const firstUnsafeApplication = (events: RuleAuditEvents): string | null =>
+  events.groups.map(unsafeApplication).find((reason) => reason !== null) ?? null;
 
 function judgeEvents(rule: AsrRule, events: RuleAuditEvents, period: AuditPeriod): Judgement {
   const auditFor = unchangedFor(period);
@@ -136,7 +141,7 @@ function judgeEvents(rule: AsrRule, events: RuleAuditEvents, period: AuditPeriod
       return { verdict: 'Not ready', reason: `Audit events come from a path Intune does not take as an exclusion (${problem}): ${path}` };
     }
   }
-  const application = rule.excludes === 'target' ? unsafeApplication(events) : null;
+  const application = rule.excludes === 'target' ? firstUnsafeApplication(events) : null;
   if (application) return { verdict: 'Not ready', reason: application };
   if (found.length > MAX_SUGGESTED_EXCLUSIONS) {
     return {
