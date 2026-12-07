@@ -13,6 +13,7 @@ import {
 } from '../analysis/policyAdjustment';
 import { AUDIT_EVENT_GROUPS_PER_RULE } from '../analysis/queries';
 import { MAX_SUGGESTED_EXCLUSIONS, OBSERVATION_WINDOW_DAYS } from '../analysis/thresholds';
+import { count, plural } from './countText';
 import { devicesText } from './devicesText';
 import { VerdictBadge } from './Verdicts';
 
@@ -21,8 +22,6 @@ const { Accordion, Alert, Badge, Button, Checkbox, Pagination, Table } = SecMind
 /** Rows of Audit events shown per page under a rule. */
 export const ROWS_PER_PAGE = 25;
 
-const count = (value: number) => value.toLocaleString('en');
-const plural = (value: number, one: string, many: string) => `${count(value)} ${value === 1 ? one : many}`;
 const orUnknown = (text: string) => text || 'Unknown';
 
 /** What the User does with one rule. */

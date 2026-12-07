@@ -2,15 +2,21 @@ import { SecMinds } from '../design-system';
 import type { AuditEventGroup, AuditEvents, RuleAuditEvents } from '../analysis/auditEvents';
 import { AUDIT_EVENT_GROUPS_PER_RULE } from '../analysis/queries';
 import { OBSERVATION_WINDOW_DAYS } from '../analysis/thresholds';
+import { count, plural } from './countText';
 
 const { Accordion, Alert, Button, Card, EmptyState, Spinner, Table } = SecMinds;
 
 /** Per rule, only the groups with the most Audit events are shown, to keep the page fast. */
 const SHOWN_GROUPS = 25;
 
-const count = (value: number) => value.toLocaleString('en');
 const orUnknown = (text: string) => text || 'Unknown';
 const observationWindow = `the last ${OBSERVATION_WINDOW_DAYS} days`;
+
+/** The line a rule is listed with: its Audit events and in how many applications and paths. */
+const ruleSummary = (entry: RuleAuditEvents) =>
+  entry.events > 0
+    ? `${plural(entry.events, 'Audit event', 'Audit events')} in ${plural(entry.totalGroups, 'application and path', 'applications and paths')}`
+    : 'No Audit events';
 
 function RuleGroups({ entry }: { entry: RuleAuditEvents }) {
   const shown = entry.groups.slice(0, SHOWN_GROUPS);
@@ -44,7 +50,7 @@ function RuleGroups({ entry }: { entry: RuleAuditEvents }) {
   );
 }
 
-/** Every ASR rule with its Audit events in the Observation window, per application and path. */
+/** Every ASR rule with its Audit events in the Observation window; each rule opens on its applications and paths. */
 export function AuditEventsView({ events: { rules, notInAdvancedHunting } }: { events: AuditEvents }) {
   const withEvents = rules.filter((entry) => entry.events > 0);
   const incomplete = rules.filter((entry) => !entry.complete);
@@ -62,27 +68,22 @@ export function AuditEventsView({ events: { rules, notInAdvancedHunting } }: { e
           up-to-date count.
         </Alert>
       )}
-      <Table
-        caption={`Audit events per ASR rule in ${observationWindow}`}
-        columns={[
-          { key: 'name', label: 'ASR rule', render: (entry: RuleAuditEvents) => entry.rule.name },
-          { key: 'events', label: 'Audit events', align: 'right', render: (entry: RuleAuditEvents) => (entry.events > 0 ? count(entry.events) : 'None') },
-          { key: 'groups', label: 'Applications and paths', align: 'right', render: (entry: RuleAuditEvents) => count(entry.totalGroups) },
-        ]}
-        rows={rules}
-      />
-      {withEvents.length === 0 ? (
+      {withEvents.length === 0 && (
         <EmptyState icon="check" title={`No Audit events in ${observationWindow}`}>
           No ASR rule recorded an Audit event on any device.
         </EmptyState>
-      ) : (
-        <Accordion
-          items={withEvents.map((entry) => ({
-            title: `${entry.rule.name}: ${count(entry.events)} Audit ${entry.events === 1 ? 'event' : 'events'}`,
-            content: <RuleGroups entry={entry} />,
-          }))}
-        />
       )}
+      <Accordion
+        items={rules.map((entry) => ({
+          title: `${entry.rule.name}: ${ruleSummary(entry)}`,
+          content:
+            entry.events > 0 ? (
+              <RuleGroups entry={entry} />
+            ) : (
+              <p className="app-text app-hint">No device recorded an Audit event for this rule in {observationWindow}.</p>
+            ),
+        }))}
+      />
       {notInAdvancedHunting.length > 0 && (
         <p className="app-text app-hint">
           Advanced hunting records no Audit events for {notInAdvancedHunting.map((rule) => rule.name).join(', ')}, so they are

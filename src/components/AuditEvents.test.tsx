@@ -22,10 +22,21 @@ describe('AuditEventsView', () => {
       />,
     );
     expect(screen.getByText(/^Audit events in the last 30 days, per ASR rule, application and path/)).toBeInTheDocument();
-    const summary = rowOf('Block all Office applications from creating child processes');
-    expect(within(summary).getByText('42')).toBeInTheDocument();
-    expect(within(summary).getByText('2')).toBeInTheDocument();
-    expect(within(rowOf('Block credential stealing from the Windows local security authority subsystem')).getByText('None')).toBeInTheDocument();
+    expect(
+      screen.getByText('Block all Office applications from creating child processes: 42 Audit events in 2 applications and paths'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Block credential stealing from the Windows local security authority subsystem: No Audit events')).toBeInTheDocument();
+  });
+
+  it('shows the applications and paths of a rule directly under that rule, not in a list of their own', () => {
+    render(
+      <AuditEventsView
+        events={auditEventsFromRows(officeTotals(40, 1), office({ Application: 'WINWORD.EXE', Path: 'C:\\Program Files\\Contoso\\addin.exe', Events: 40, Devices: 9 }))}
+      />,
+    );
+    const rule = screen.getByText(/^Block all Office applications from creating child processes:/).closest('details') as HTMLElement;
+    expect(within(rule).getByRole('table', { name: /Audit events of Block all Office applications from creating child processes/ })).toBeInTheDocument();
+    expect(screen.getAllByText(/Block all Office applications from creating child processes/)).toHaveLength(2);
   });
 
   it('shows the Audit events per application and path of a rule that has them', () => {
@@ -34,7 +45,7 @@ describe('AuditEventsView', () => {
         events={auditEventsFromRows(officeTotals(40, 1), office({ Application: 'WINWORD.EXE', Path: 'C:\\Program Files\\Contoso\\addin.exe', Events: 40, Devices: 9 }))}
       />,
     );
-    expect(screen.getByText('Block all Office applications from creating child processes: 40 Audit events')).toBeInTheDocument();
+    expect(screen.getByText('Block all Office applications from creating child processes: 40 Audit events in 1 application and path')).toBeInTheDocument();
     const group = rowOf('C:\\Program Files\\Contoso\\addin.exe');
     expect(within(group).getByText('WINWORD.EXE')).toBeInTheDocument();
     expect(within(group).getByText(FOLDER)).toBeInTheDocument();
