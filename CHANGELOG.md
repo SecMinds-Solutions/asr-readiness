@@ -44,6 +44,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The introduction of the Suggested policy page is shorter: it no longer repeats what the page's title and description say.
 - The Suggested policy page is more compact. Each rule shows its name, Verdict and Coverage with the button beside them; a rule without Audit events says in one line that it blocks nothing and has nothing to exclude, instead of three lines and an empty table.
 - The Audit events page lists every ASR rule once, with its Audit events and applications and paths in one line, and opens directly under that rule on the applications and paths behind its Audit events, instead of showing them in a separate list below a table of all rules.
 - A rule whose Audit events come from a path Intune does not take as an exclusion, one with `|`, `=` or `>` or longer than 1024 characters, is Not ready, with that reason, instead of Ready with exclusions. The Suggested policy also refuses such an exclusion.

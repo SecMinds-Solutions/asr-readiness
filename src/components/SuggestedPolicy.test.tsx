@@ -114,6 +114,13 @@ describe('SuggestedPolicyView', () => {
     expect(within(wmi).getByText('The Audit events are incomplete')).toBeInTheDocument();
   });
 
+  it('says in its introduction that the Verdicts speak for their Coverage, nothing changes in the Tenant and choices are not kept', () => {
+    view();
+    expect(screen.getByText(/Each Verdict speaks only for the devices in its Coverage/)).toBeInTheDocument();
+    expect(screen.getByText(/ASR Compass changes nothing in your Tenant/)).toBeInTheDocument();
+    expect(screen.getByText(/your choices are gone when you reload the page/)).toBeInTheDocument();
+  });
+
   it('downloads the unadjusted Suggested policy byte for byte as before, without a confirmation', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 18, 10, 15));

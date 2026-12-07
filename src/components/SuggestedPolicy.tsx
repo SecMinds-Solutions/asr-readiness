@@ -165,15 +165,12 @@ export function SuggestedPolicyView({
   return (
     <Card title={`Rules the ${name} sets to Block mode`}>
       <p className="app-text">
-        The Suggested policy sets the ASR rules that are ready to Block mode, with their Suggested exclusions. Rules that are not ready
-        are not in it, so it leaves them as your own policies set them. Each Verdict speaks only for the devices in its Coverage, so
-        check devices outside it in the pilot. ASR Compass never changes anything in your Tenant: you import, assign and deploy the
-        policy yourself.
+        Rules that are not ready are not in the Suggested policy, so it leaves them as your own policies set them. Each Verdict speaks
+        only for the devices in its Coverage, so check the other devices in the pilot. ASR Compass changes nothing in your Tenant.
       </p>
       <p className="app-text">
-        You can adjust the policy before you download it: leave a rule out, untick a Suggested exclusion, add a Not ready rule, or
-        tick a path from a rule&apos;s Audit events as a Chosen exclusion. Paths in a User-writable location, and paths Intune refuses,
-        cannot be ticked. The Verdicts do not change. Your choices stay in this browser tab and are gone when you reload it.
+        Before you download, you can leave a rule out, add a Not ready rule, untick a Suggested exclusion, or tick a path from a
+        rule&apos;s Audit events as a Chosen exclusion. The Verdicts do not change, and your choices are gone when you reload the page.
       </p>
       {adjusted && (
         <Alert tone="info" title="This is an Adjusted policy">
