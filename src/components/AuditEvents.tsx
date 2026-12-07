@@ -4,7 +4,7 @@ import { AUDIT_EVENT_GROUPS_PER_RULE } from '../analysis/queries';
 import { OBSERVATION_WINDOW_DAYS } from '../analysis/thresholds';
 import { count, plural } from './countText';
 
-const { Accordion, Alert, Button, Card, EmptyState, Spinner, Table } = SecMinds;
+const { Alert, Button, Card, EmptyState, Icon, Spinner, Table } = SecMinds;
 
 /** Per rule, only the groups with the most Audit events are shown, to keep the page fast. */
 const SHOWN_GROUPS = 25;
@@ -50,7 +50,11 @@ function RuleGroups({ entry }: { entry: RuleAuditEvents }) {
   );
 }
 
-/** Every ASR rule with its Audit events in the Observation window; each rule opens on its applications and paths. */
+/**
+ * Every ASR rule with its Audit events in the Observation window; each rule opens on its applications and paths.
+ * The list uses the design system's accordion markup and styles, not its Accordion component: that one takes the
+ * line of a rule as one string, and the rule name and its Audit events must be two parts so they can be aligned.
+ */
 export function AuditEventsView({ events: { rules, notInAdvancedHunting } }: { events: AuditEvents }) {
   const withEvents = rules.filter((entry) => entry.events > 0);
   const incomplete = rules.filter((entry) => !entry.complete);
@@ -73,17 +77,26 @@ export function AuditEventsView({ events: { rules, notInAdvancedHunting } }: { e
           No ASR rule recorded an Audit event on any device.
         </EmptyState>
       )}
-      <Accordion
-        items={rules.map((entry) => ({
-          title: `${entry.rule.name}: ${ruleSummary(entry)}`,
-          content:
-            entry.events > 0 ? (
-              <RuleGroups entry={entry} />
-            ) : (
-              <p className="app-text app-hint">No device recorded an Audit event for this rule in {observationWindow}.</p>
-            ),
-        }))}
-      />
+      <div className="sm-accordion app-rule-list">
+        {rules.map((entry) => (
+          <details key={entry.rule.guid}>
+            <summary>
+              <span className="app-rule-line">
+                <span className="app-break">{entry.rule.name}</span>{' '}
+                <span className="app-rule-line-count">{ruleSummary(entry)}</span>
+              </span>
+              <Icon name="chevron-down" size={18} />
+            </summary>
+            <div>
+              {entry.events > 0 ? (
+                <RuleGroups entry={entry} />
+              ) : (
+                <p className="app-text app-hint">No device recorded an Audit event for this rule in {observationWindow}.</p>
+              )}
+            </div>
+          </details>
+        ))}
+      </div>
       {notInAdvancedHunting.length > 0 && (
         <p className="app-text app-hint">
           Advanced hunting records no Audit events for {notInAdvancedHunting.map((rule) => rule.name).join(', ')}, so they are

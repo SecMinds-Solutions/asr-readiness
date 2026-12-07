@@ -719,3 +719,25 @@ html {
 .app-policy-rule .sm-accordion details[open] > div .sm-icon {
   transform: none;
 }
+
+/* A rule in the Audit events list: its name on the left, its Audit events on the right, below the name when there is no room. */
+.app-rule-line {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+  margin-right: var(--space-3);
+}
+
+.app-rule-line-count {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+/* The design system turns every icon in an open accordion; only the summary's chevron should turn. */
+.app-rule-list details[open] > div .sm-icon {
+  transform: none;
+}

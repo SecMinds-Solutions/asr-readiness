@@ -44,6 +44,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The Audit events list shows each ASR rule's name and its Audit events as two parts of the line: the name on the left and the count on the right, or below the name on narrow screens, instead of one sentence joined by a colon.
 - The introduction of the Suggested policy page is shorter: it no longer repeats what the page's title and description say.
 - The Suggested policy page is more compact. Each rule shows its name, Verdict and Coverage with the button beside them; a rule without Audit events says in one line that it blocks nothing and has nothing to exclude, instead of three lines and an empty table.
 - The Audit events page lists every ASR rule once, with its Audit events and applications and paths in one line, and opens directly under that rule on the applications and paths behind its Audit events, instead of showing them in a separate list below a table of all rules.

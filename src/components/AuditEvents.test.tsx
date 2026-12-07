@@ -11,7 +11,24 @@ const officeTotals = (Events: number, Groups: number) =>
 
 const rowOf = (name: string) => screen.getAllByRole('cell', { name })[0]?.closest('tr') as HTMLElement;
 
+const summaryOf = (ruleName: string) =>
+  screen.getByText(ruleName, { selector: 'summary *' }).closest('summary') as HTMLElement;
+
 describe('AuditEventsView', () => {
+  it('lists the rule name and its Audit events as separate parts of the rule line', () => {
+    render(
+      <AuditEventsView
+        events={auditEventsFromRows(officeTotals(21740, 25), office({ Application: 'a.exe', Path: 'C:\\a.exe', Events: 21740, Devices: 3 }))}
+      />,
+    );
+    const officeLine = summaryOf('Block all Office applications from creating child processes');
+    expect(within(officeLine).getByText('21,740 Audit events in 25 applications and paths')).toBeInTheDocument();
+    const lsass = summaryOf('Block credential stealing from the Windows local security authority subsystem');
+    expect(within(lsass).getByText('No Audit events')).toBeInTheDocument();
+    expect(officeLine.textContent).not.toContain(':');
+    expect(officeLine).toHaveTextContent('Block all Office applications from creating child processes 21,740 Audit events');
+  });
+
   it('lists every rule with its Audit events in the Observation window', () => {
     render(
       <AuditEventsView
@@ -23,9 +40,11 @@ describe('AuditEventsView', () => {
     );
     expect(screen.getByText(/^Audit events in the last 30 days, per ASR rule, application and path/)).toBeInTheDocument();
     expect(
-      screen.getByText('Block all Office applications from creating child processes: 42 Audit events in 2 applications and paths'),
+      within(summaryOf('Block all Office applications from creating child processes')).getByText('42 Audit events in 2 applications and paths'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Block credential stealing from the Windows local security authority subsystem: No Audit events')).toBeInTheDocument();
+    expect(
+      within(summaryOf('Block credential stealing from the Windows local security authority subsystem')).getByText('No Audit events'),
+    ).toBeInTheDocument();
   });
 
   it('shows the applications and paths of a rule directly under that rule, not in a list of their own', () => {
@@ -34,7 +53,7 @@ describe('AuditEventsView', () => {
         events={auditEventsFromRows(officeTotals(40, 1), office({ Application: 'WINWORD.EXE', Path: 'C:\\Program Files\\Contoso\\addin.exe', Events: 40, Devices: 9 }))}
       />,
     );
-    const rule = screen.getByText(/^Block all Office applications from creating child processes:/).closest('details') as HTMLElement;
+    const rule = summaryOf('Block all Office applications from creating child processes').closest('details') as HTMLElement;
     expect(within(rule).getByRole('table', { name: /Audit events of Block all Office applications from creating child processes/ })).toBeInTheDocument();
     expect(screen.getAllByText(/Block all Office applications from creating child processes/)).toHaveLength(2);
   });
@@ -45,7 +64,9 @@ describe('AuditEventsView', () => {
         events={auditEventsFromRows(officeTotals(40, 1), office({ Application: 'WINWORD.EXE', Path: 'C:\\Program Files\\Contoso\\addin.exe', Events: 40, Devices: 9 }))}
       />,
     );
-    expect(screen.getByText('Block all Office applications from creating child processes: 40 Audit events in 1 application and path')).toBeInTheDocument();
+    expect(
+      within(summaryOf('Block all Office applications from creating child processes')).getByText('40 Audit events in 1 application and path'),
+    ).toBeInTheDocument();
     const group = rowOf('C:\\Program Files\\Contoso\\addin.exe');
     expect(within(group).getByText('WINWORD.EXE')).toBeInTheDocument();
     expect(within(group).getByText(FOLDER)).toBeInTheDocument();
